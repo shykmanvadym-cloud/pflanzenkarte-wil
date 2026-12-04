@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pflanzenkarte Wil SG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Pflanzenkarte Wil SG</h1>
+<p class="sub">Foto oder Namen einer Pflanze erfassen, auf der Karte von Wil verorten und am Schluss den Biodiversitätsindex berechnen.</p>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+<div class="grid">
+  <section>
+    <div class="mapbox" id="mapbox">
+      <div id="map" aria-label="Karte von Wil SG"></div>
+      <div class="hint" id="hint">Tippe auf die Karte, um den Fundort zu setzen. Ab etwa 250 m Massstab erscheinen die Strassennamen.</div>
+    </div>
+    <p class="small" style="margin:6px 2px 0">Karte: © swisstopo (map.geo.admin.ch). Oben rechts umschalten auf Luftbild oder OpenStreetMap.</p>
+  </section>
+
+  <aside class="card" id="form">
+    <h2>Fund erfassen</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tFoto" aria-selected="true">Foto</button>
+      <button role="tab" id="tName" aria-selected="false">Nur Name</button>
+    </div>
+    <div id="pFoto">
+      <div class="drop" id="drop"><input type="file" id="file" accept="image/*" capture="environment" aria-label="Foto wählen"><div id="dropin">Foto hierher ziehen<br>oder tippen zum Auswählen</div></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="ident" disabled>Pflanze bestimmen</button></div>
+      <div class="msg" id="aiMsg"></div>
+      <div id="aiRes"></div>
+    </div>
+    <div id="pName" hidden>
+      <label for="nm">Name der Pflanze</label>
+      <div class="row"><input type="text" id="nm" placeholder="z. B. Löwenzahn" autocomplete="off"><button class="btn ghost" id="chk" style="flex:0 0 auto">Prüfen</button></div>
+      <div class="msg" id="nmMsg"></div>
+    </div>
+
+    <label for="art">Art (wird gespeichert)</label>
+    <input type="text" id="art" placeholder="Deutscher Name">
+    <input type="text" id="lat" placeholder="Wissenschaftlicher Name (optional)" style="margin-top:6px;font-style:italic">
+    <div class="row">
+      <div><label for="anz">Anzahl Pflanzen</label><input type="number" id="anz" min="1" value="1" inputmode="numeric"></div>
+      <div><label for="ort">Ort</label><select id="ort"></select></div>
+    </div>
+    <div id="newOrt" hidden><label for="ortName">Name des neuen Ortes</label><input type="text" id="ortName" placeholder="z. B. Garten Hubstrasse"></div>
+    <div class="pos" id="pos">Noch kein Punkt gesetzt – tippe auf die Karte.</div>
+    <div class="row" style="margin-top:12px"><button class="btn red" id="save">Fund speichern</button></div>
+    <div class="msg" id="saveMsg"></div>
+    <p class="small" id="storeNote"></p>
+  </aside>
+</div>
+
+<section style="margin-top:34px">
+  <div class="row" style="justify-content:space-between"><h2 style="flex:1 1 auto">Funde nach Ort</h2>
+    <div class="row" style="flex:0 1 auto"><button class="btn ghost" id="demo">Beispieldaten laden</button><button class="btn" id="calc">Fertig – Index berechnen</button></div></div>
+  <div class="funde" id="funde"></div>
+</section>
+
+<section id="result" hidden style="margin-top:34px">
+  <h2 id="resTitle">Biodiversität</h2>
+  <div class="idx">
+    <div class="card">
+      <div class="small">Shannon-Index H′ – ganz Wil</div>
+      <div class="big" id="H">–</div>
+      <div id="Hlab" style="font-weight:600"></div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+    <div class="card">
+      <h3>Pro Ort</h3>
+      <div class="scroll"><table class="stack" id="tab"><thead><tr><th>Ort</th><th class="n">Arten S</th><th class="n">Pflanzen N</th><th class="n">Shannon H′</th><th class="n">Simpson 1−D</th><th class="n">Evenness J</th></tr></thead><tbody></tbody></table></div>
+      <h3 style="margin-top:18px">Häufigkeit der Arten</h3>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+  <details><summary>Wie wird gerechnet?</summary>
+  <p>pᵢ ist der Anteil der Art i an allen gezählten Pflanzen. <b>Shannon H′ = −Σ pᵢ·ln pᵢ</b>: 0 bei nur einer Art, steigt mit mehr Arten und gleichmässigerer Verteilung; in Mitteleuropa sind Werte von 1,5 bis 3,5 typisch. <b>Simpson 1−D = 1 − Σ nᵢ(nᵢ−1) / (N(N−1))</b>: Wahrscheinlichkeit, dass zwei zufällig gezogene Pflanzen zu verschiedenen Arten gehören (0 bis 1). <b>Evenness J = H′ / ln S</b>: wie gleichmässig die Arten verteilt sind (1 = alle gleich häufig). Arten werden über den wissenschaftlichen Namen zusammengefasst, sonst über den deutschen.</p>
+  </details>
+</section>
+</div></main>
+<div class="toast" id="toast"><span id="toastT"></span><button id="undo">Rückgängig</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
